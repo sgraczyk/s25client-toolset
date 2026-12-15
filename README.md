@@ -1,0 +1,54 @@
+# s25client-toolset
+
+Agent tooling, scenarios and workflow helpers for working on
+[Return To The Roots / s25client](https://github.com/Return-To-The-Roots/s25client).
+
+The game code lives in the s25client checkout. This repository holds everything that is *about* working on it: the
+scenario harness, the verification recipes, the addon id tables and the scripts that keep a change shippable.
+Nothing here is needed to build or run the game.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `scenarios/` | Headless scenarios on top of `extras/ai-battle` + Lua, plus a map inspection tool |
+| `presets/` | Addon preset INIs for `ai-battle --settings` |
+| `scripts/new-change.sh` | Creates a topic branch from `origin/master` in the checkout |
+| `scripts/preflight.sh` | Build, tests, formatting and branch hygiene before pushing |
+| `docs/workflow.md` | Fork/branch/commit/PR flow for this project |
+| `docs/verification.md` | What evidence a change needs, with the commands and the gotchas |
+| `docs/addons.md` | Addon ids, option indices and the preset file format |
+| `docs/scenarios.md` | How the scenario harness works and what it cannot check |
+
+## Quickstart (new machine)
+
+```bash
+git clone git@github.com:sgraczyk/s25client.git ~/Projects/open-source/s25client
+git clone git@github.com:sgraczyk/s25client-toolset.git ~/Projects/sgraczyk/s25client-toolset
+
+cd ~/Projects/open-source/s25client
+git remote add fork git@github.com:sgraczyk/s25client.git   # if missing
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF
+cmake --build build -j8 && ctest --test-dir build -j8
+```
+
+Then use the toolset:
+
+```bash
+cd ~/Projects/sgraczyk/s25client-toolset
+make scenario-mines          # runs the mine-deposit scenario, see docs/scenarios.md
+make preflight               # build + tests + clang-format for the current branch
+```
+
+`S25CLIENT_DIR` overrides the checkout path (default `~/Projects/open-source/s25client`).
+
+## Requirements
+
+- macOS or Linux with the s25client build dependencies (see the s25client README),
+- the original Settlers II Gold game data, used by the scenarios (graphics are not needed, map data is),
+- `clang-format` 10 (the version used by CI), `python3`, and for the release-only replay test a
+  `RelWithDebInfo` build tree.
+
+## License
+
+GPL-2.0-or-later, like the project these tools are used with.
