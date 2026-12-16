@@ -47,3 +47,5 @@ To find the id of another addon: `grep -n "<NAME>" libs/s25main/addons/const_add
 - `AddonList` addons expose `getNumOptions()`, which the GUI and `Test_UI` use; both must cover every enum value.
 - Serialization writes the raw index, so a value that is appended later stays readable for older clients only if it
   is not selected; do not renumber.
+- New Lua constants for an addon need a `rttr:GetFeatureLevel()` bump and an entry in `doc/lua/main.md`. New option
+  values of an existing addon add no constant; say in the PR whether the level changes.

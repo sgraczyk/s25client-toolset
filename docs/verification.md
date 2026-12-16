@@ -79,6 +79,11 @@ always differ there, so the script compares the files without those 16 bytes. Bo
 current build, so only the code differs. A difference anywhere else means the
 change alters the simulation: either that is intended and the PR says so, or it is a bug.
 
+## GUI screenshots
+
+Start `"$S25CLIENT_DIR/build-rel/bin/s25client"` (built by `make autoplay`). The addon settings open
+without a game from Options → Addons; capture the window with Cmd+Shift+4, then Space.
+
 ## Observing something the game does not expose
 
 When a scenario or a log line needs an internal value (e.g. how much of a deposit a mine consumed), add a temporary
