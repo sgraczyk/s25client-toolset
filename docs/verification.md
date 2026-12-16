@@ -81,8 +81,8 @@ change alters the simulation: either that is intended and the PR says so, or it 
 
 ## GUI screenshots
 
-Start `"$S25CLIENT_DIR/build-rel/bin/s25client"`. The addon settings open without a game from Options → Addons;
-capture the window with Cmd+Shift+4, then Space.
+Start `"$S25CLIENT_DIR/build-rel/bin/s25client"` (built by `make autoplay`). The addon settings open
+without a game from Options → Addons; capture the window with Cmd+Shift+4, then Space.
 
 ## Observing something the game does not expose
 
