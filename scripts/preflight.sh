@@ -51,7 +51,7 @@ dirty=$(git status --porcelain || true)
 [[ -z "${dirty}" ]] || fail "uncommitted changes:
 ${dirty}"
 
-changed=$(git diff --name-only --diff-filter=d "${base_ref}...HEAD")
+changed=$(git diff --name-only "${base_ref}...HEAD")
 echo "== changed files"
 nl=$'\n'
 echo "   ${changed//${nl}/${nl}   }"
@@ -89,7 +89,7 @@ if [[ ! -x "${clang_format}" ]]; then
 else
     version=$("${clang_format}" --version | sed -E 's/.*version ([0-9.]+).*/\1/')
     [[ "${version}" == 10.* ]] || echo "   warning: clang-format ${version}, CI uses 10" >&2
-    cpp_files=$(echo "${changed}" | grep -E '\.(cpp|h|hpp)$' || true)
+    cpp_files=$(git diff --name-only --diff-filter=d "${base_ref}...HEAD" | grep -E '\.(cpp|h|hpp)$' || true)
     if [[ -n "${cpp_files}" ]]; then
         # shellcheck disable=SC2086
         "${clang_format}" --dry-run --Werror ${cpp_files} || fail "clang-format would change files; run it with -i"

@@ -46,7 +46,9 @@ while [[ $# -gt 0 ]]; do
         --map) map_path=$2; shift 2 ;;
         --gf) gf=$2; shift 2 ;;
         --seed) seed=$2; shift 2 ;;
-        --settings) settings=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); shift 2 ;;
+        --settings)
+            [[ -f "$2" ]] || fail "no settings file at $2"
+            settings=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown option: $1" >&2; usage >&2; exit 1 ;;
     esac
@@ -73,7 +75,7 @@ if [[ -z "${old_build}" ]]; then
     fi
     git -C "${base_dir}" checkout --quiet --detach "${old_commit}"
     git -C "${base_dir}" submodule update --init --recursive --quiet
-    old_build="${base_dir}/build"
+    old_build="${base_dir}/build-${build_type:-Debug}"
     echo "== base ${old_ref} ($(git -C "${base_dir}" log -1 --format='%h %s')), building ${old_build}"
     S25CLIENT_DIR="${base_dir}" RTTR_GAMEDIR="${game_dir}" \
         "${script_dir}/configure.sh" "${old_build}" "${build_type:-Debug}"
@@ -84,7 +86,15 @@ rttr_data="${new_build}/share/s25rttr/RTTR"
 [[ -d "${rttr_data}" ]] || fail "no RTTR data dir at ${rttr_data}"
 
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/s25client-replay-diff-XXXXXX")
-trap 'rm -rf "${work_dir}"' EXIT
+# A recording job is a subshell running ai-battle; stop both so nothing keeps writing into the removed work dir.
+stop_recordings() {
+    local pid
+    for pid in $(jobs -p); do
+        pkill -P "${pid}" 2> /dev/null || true
+        kill "${pid}" 2> /dev/null || true
+    done
+}
+trap 'stop_recordings; rm -rf "${work_dir}"' EXIT
 
 record() {
     local name=$1 build=$2

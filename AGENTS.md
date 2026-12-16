@@ -44,9 +44,10 @@ agent files: never add `AGENTS.md`, `CLAUDE.md` or similar files to the checkout
 - Names: classes `UpperCamelCase`, methods and variables `lowerCamelCase`, members with a trailing `_`. New code
   follows this even where the surrounding file does not.
 - No magic numbers, no dead code, no "just in case" validation, no comments that restate the code.
-- The maintainers review in their spare time and have warned that they may ban AI-assisted PRs (#1931). Treat
-  model output as a draft: every line must be one you can explain without the prompt. Never paste model output
-  into a PR thread or an issue.
+- The maintainers review in their spare time and have warned that they may ban AI-assisted PRs
+  ([Return-To-The-Roots/s25client#1931](https://github.com/Return-To-The-Roots/s25client/pull/1931)). Treat model
+  output as a draft: every line must be one you can explain without the prompt. Never paste model output into a PR
+  thread or an issue.
 - If a scenario has to instrument the game to observe something, the instrumentation stays local and is reverted
   before the change is pushed.
 - Report what was actually run. Things not run are listed as not run.

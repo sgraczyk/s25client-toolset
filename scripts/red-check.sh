@@ -73,11 +73,8 @@ for file in "${files[@]}"; do
 done
 echo "== ${files[*]} set to ${base_ref}"
 
-if ! build_target; then
-    echo "== red: ${target} does not compile without the implementation"
-    echo "   (a compile failure counts as red, but a test that fails at run time says more)"
-    exit 0
-fi
+build_target || fail "${target} does not compile without the implementation, so the test did not run; see ${build_log}.
+   Keep the declarations (or a stub) the test needs in the base version, or list every file the build depends on."
 
 echo "== red: ${target} --run_test=${test_filter} without the implementation"
 if run_test; then

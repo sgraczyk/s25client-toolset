@@ -36,7 +36,8 @@ usage: $(basename "$0") [options]
   --players N       number of AI players, the first one is observed (default: ${players})
   --keep-logs       keep the run directories with the full game logs
   --expect-increasing
-                    exit 1 unless the coal produced grows along the preset order (e.g. default,2x,4x)
+                    exit 1 unless every preset produced coal and the amount grows along the
+                    preset order (e.g. default,2x,4x), from the first to the last
   --csv FILE        also write the summary as CSV
   -h, --help        show this help
 
@@ -73,7 +74,7 @@ for preset in "${preset_list[@]}"; do
 done
 
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/s25client-scenario-XXXXXX")
-trap '[[ ${keep_logs} == 1 ]] || rm -rf "${work_dir}"' EXIT
+trap 'if [[ ${keep_logs} == 1 ]]; then echo "kept run directory: ${work_dir}"; else rm -rf "${work_dir}"; fi' EXIT
 
 # The Lua script cannot read map files, so the deposit list is generated and prepended.
 {
@@ -165,12 +166,9 @@ if csv_file:
 
 if expect_increasing:
     produced = [row.get("produced") for row in rows]
-    if None in produced or any(a > b for a, b in zip(produced, produced[1:])):
+    if (None in produced or min(produced) <= 0 or produced[-1] <= produced[0]
+            or any(a > b for a, b in zip(produced, produced[1:]))):
         print(f"FAIL: coal produced does not grow along {','.join(presets)}: {produced}")
         sys.exit(1)
     print(f"ok: coal produced grows along {','.join(presets)}: {produced}")
 PY
-
-if [[ ${keep_logs} == 1 ]]; then
-    echo "kept run directory: ${work_dir}"
-fi

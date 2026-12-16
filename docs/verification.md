@@ -33,7 +33,8 @@ ctest --test-dir build -R Test_integration -V      # details for one suite
 
 For a bugfix or a new option, confirm the new test fails without the implementation. `scripts/red-check.sh` puts the
 given implementation files back to their `origin/master` version (the tests stay as committed), builds the test
-target, expects the test to fail, then restores the files and rebuilds:
+target, expects the test to fail, then restores the files and rebuilds. A build that fails without the implementation
+is not counted as red, because the test never ran:
 
 ```bash
 ./scripts/red-check.sh --target Test_integration --test "Production/<case>" libs/s25main/figures/nofMiner.cpp
