@@ -36,7 +36,7 @@ make autoplay      # only for simulation changes, needs build-rel/, see docs/ver
 ```
 
 `make preflight` fails on: uncommitted changes in unrelated files, a branch that is behind `origin/master`, a build
-error or warning, a failing test, a file that `clang-format` would change.
+error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that `clang-format` would change.
 
 ## Pull requests
 

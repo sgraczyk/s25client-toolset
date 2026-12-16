@@ -15,11 +15,12 @@ Layout follows external/libsiedler2 (ArchivItem_Map_Header / ArchivItem_Map):
 import argparse
 import struct
 import sys
+from collections import Counter
 
 RESOURCE_LAYER = 11
-# Map files use the S2 encoding (see libs/s25main/world/MapLoader.cpp), not the runtime Resource packing
-NAME_TO_TYPE = {"water": "water", "coal": "coal", "iron": "iron", "gold": "gold", "granite": "granite",
-                "fish": "fish"}
+# Map files use the S2 encoding (see libs/s25main/world/MapLoader.cpp), not the runtime Resource packing:
+# base | amount with amount 1..7.
+RESOURCE_BASE = {0x40: "coal", 0x48: "iron", 0x50: "gold", 0x58: "granite"}
 
 
 class MapError(RuntimeError):
@@ -68,21 +69,14 @@ def read_layers(data, width, height):
 
 def decode_resource(value):
     """Map a map-layer byte to (type, amount) for mineral deposits. Water and fish are ignored."""
-    if 0x40 < value < 0x48:
-        return "coal", value - 0x40
-    if 0x48 < value < 0x50:
-        return "iron", value - 0x48
-    if 0x50 < value < 0x58:
-        return "gold", value - 0x50
-    if 0x58 < value < 0x60:
-        return "granite", value - 0x58
+    resource, amount = RESOURCE_BASE.get(value & 0xF8), value & 0x07
+    if resource and amount:
+        return resource, amount
     return None
 
 
 def deposit_nodes(layer, width):
     """Yield (x, y, type, amount) for every node with a mineral deposit."""
-    if layer is None:
-        return
     for idx, value in enumerate(layer):
         decoded = decode_resource(value)
         if decoded:
@@ -92,8 +86,8 @@ def deposit_nodes(layer, width):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("map", help="map file (.swd/.wld)")
-    parser.add_argument("--resource", default="coal",
-                        help="resource to report: " + ", ".join(sorted(NAME_TO_TYPE)) + " (default: coal)")
+    parser.add_argument("--resource", default="coal", choices=sorted(RESOURCE_BASE.values()),
+                        help="resource to report (default: coal)")
     parser.add_argument("--hq", type=int, default=0, help="player index whose start position is reported (default: 0)")
     parser.add_argument("--near", type=int, default=None,
                         help="only report resource nodes within this hex distance of the chosen start position")
@@ -104,13 +98,12 @@ def main():
     with open(args.map, "rb") as file:
         data = file.read()
 
-    global width, height
     width, height, num_players, hq_x, hq_y = read_header(data)
     layers = read_layers(data, width, height)
 
-    if args.resource not in NAME_TO_TYPE:
-        raise MapError(f"unknown resource '{args.resource}'")
-    wanted = NAME_TO_TYPE[args.resource]
+    resource_layer = layers[RESOURCE_LAYER]
+    if resource_layer is None:
+        raise MapError("the map has no resource layer")
     hq = (hq_x[args.hq], hq_y[args.hq])
 
     def hex_distance(x, y):
@@ -118,8 +111,8 @@ def main():
         return max(abs(x - hq[0]), abs(y - hq[1]))
 
     nodes = []
-    for x, y, rtype, amount in deposit_nodes(layers[RESOURCE_LAYER], width):
-        if rtype != wanted:
+    for x, y, rtype, amount in deposit_nodes(resource_layer, width):
+        if rtype != args.resource:
             continue
         if args.near is not None and hex_distance(x, y) > args.near:
             continue
@@ -130,26 +123,23 @@ def main():
         for x, y, amount in nodes:
             print(f"    {{x = {x}, y = {y}, amount = {amount}}},")
         print("}")
-        return 0
+        return
 
     print(f"map: {args.map}")
     print(f"size: {width}x{height}, players: {num_players}, gfxset: {data[34]}")
-    print(f"start positions: " + ", ".join(f"p{i}=({hq_x[i]},{hq_y[i]})" for i in range(num_players)))
+    print("start positions: " + ", ".join(f"p{i}=({hq_x[i]},{hq_y[i]})" for i in range(num_players)))
     print(f"{args.resource} nodes: {len(nodes)}, total amount: {sum(n[2] for n in nodes)}")
     if nodes:
-        by_amount = {}
-        for _, _, amount in nodes:
-            by_amount[amount] = by_amount.get(amount, 0) + 1
+        by_amount = Counter(amount for _, _, amount in nodes)
         print("amounts: " + ", ".join(f"{k}: {v} nodes" for k, v in sorted(by_amount.items())))
         nearest = sorted(nodes, key=lambda n: hex_distance(n[0], n[1]))[:5]
-        print(f"nearest to p{args.hq} {(hq[0], hq[1])}: " +
+        print(f"nearest to p{args.hq} {hq}: " +
               ", ".join(f"({x},{y}) amount {a}" for x, y, a in nearest))
-    return 0
 
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        main()
     except MapError as error:
         print(f"error: {error}", file=sys.stderr)
         sys.exit(1)

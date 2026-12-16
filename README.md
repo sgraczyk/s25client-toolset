@@ -15,6 +15,7 @@ Nothing here is needed to build or run the game.
 | `presets/` | Addon preset INIs for `ai-battle --settings` |
 | `scripts/new-change.sh` | Creates a topic branch from `origin/master` in the checkout |
 | `scripts/preflight.sh` | Build, tests, formatting and branch hygiene before pushing |
+| `scripts/configure.sh` | Configures a build tree once (warnings as errors, MacPorts Boost detection) |
 | `docs/workflow.md` | Fork/branch/commit/PR flow for this project |
 | `docs/verification.md` | What evidence a change needs, with the commands and the gotchas |
 | `docs/addons.md` | Addon ids, option indices and the preset file format |

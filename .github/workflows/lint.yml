@@ -9,12 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Shell syntax
-        run: for f in $(git ls-files '*.sh'); do bash -n "$f"; done
       - name: ShellCheck
         run: shellcheck $(git ls-files '*.sh')
       - name: Python syntax
-        run: |
-          for f in $(git ls-files '*.py'); do python3 -m py_compile "$f"; done
+        run: python3 -m py_compile $(git ls-files '*.py')
       - name: Makefile dry run
         run: make -n help
