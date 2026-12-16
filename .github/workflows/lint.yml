@@ -12,7 +12,7 @@ jobs:
       - name: Install linters
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q shellcheck lua5.2
+          sudo apt-get install -y -q --no-install-recommends lua5.2  # shellcheck is preinstalled
           pipx install ruff
       - name: make lint
         run: make lint

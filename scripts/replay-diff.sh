@@ -97,23 +97,26 @@ record() {
         > "${work_dir}/${name}.log" 2>&1 || { tail -20 "${work_dir}/${name}.log" >&2; fail "ai-battle failed (${name})"; }
     [[ -s "${work_dir}/${name}.rpl" ]] || fail "no replay written (${name})"
 }
-record old "${old_build}"
-record new "${new_build}"
+# The two runs are independent; record them in parallel. fail() in a background job only ends that job.
+record old "${old_build}" & old_pid=$!
+record new "${new_build}" & new_pid=$!
+wait "${old_pid}" || fail "recording with the base build failed"
+wait "${new_pid}" || fail "recording with the current build failed"
 
 # Replay header: signature "RTTRRP2" (7 bytes), format version (2), build revision (8), save time (8).
 python3 - "${work_dir}/old.rpl" "${work_dir}/new.rpl" <<'PY'
 import sys
 
 REVISION_AND_TIME = slice(9, 25)
-old, new = (open(path, "rb").read() for path in sys.argv[1:3])
+old, new = (bytearray(open(path, "rb").read()) for path in sys.argv[1:3])
 if old[:7] != b"RTTRRP2" or new[:7] != b"RTTRRP2":
     sys.exit("replay-diff: not a replay file")
-masked_old, masked_new = (data[:REVISION_AND_TIME.start] + data[REVISION_AND_TIME.stop:] for data in (old, new))
-if masked_old == masked_new:
+for data in (old, new):
+    data[REVISION_AND_TIME] = bytes(REVISION_AND_TIME.stop - REVISION_AND_TIME.start)
+if old == new:
     print(f"== identical ({len(old)} bytes, header revision and save time ignored)")
     sys.exit(0)
-first = next((i for i, (a, b) in enumerate(zip(masked_old, masked_new)) if a != b), min(len(masked_old), len(masked_new)))
-print(f"== DIFFERENT: sizes {len(old)} / {len(new)} bytes, first difference at offset "
-      f"{first + (REVISION_AND_TIME.stop - REVISION_AND_TIME.start if first >= REVISION_AND_TIME.start else 0)}")
+first = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
+print(f"== DIFFERENT: sizes {len(old)} / {len(new)} bytes, first difference at offset {first}")
 sys.exit(1)
 PY

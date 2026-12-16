@@ -119,9 +119,10 @@ import sys
 
 work_dir, presets = sys.argv[1], sys.argv[2].split(",")
 expect_increasing, csv_file = sys.argv[3] == "1", sys.argv[4]
-columns = ["preset", "coal_start", "coal_end", "produced", "coal_mines_max", "produced_per_mine", "last_growth_gf"]
-headers = ["preset", "coal start", "coal end", "produced", "max mines", "per mine", "last growth GF"]
-widths = [14, 11, 10, 10, 11, 10, 16]
+# (CSV column, table header, table width)
+COLUMNS = [("preset", "preset", 14), ("coal_start", "coal start", 11), ("coal_end", "coal end", 10),
+           ("produced", "produced", 10), ("coal_mines_max", "max mines", 11), ("produced_per_mine", "per mine", 10),
+           ("last_growth_gf", "last growth GF", 16)]
 
 
 def last_growth(samples):
@@ -149,15 +150,16 @@ for preset in presets:
 
 
 def line(cells):
-    return "".join(f"{cell:<{w}}" if i == 0 else f"{cell:>{w}}" for i, (cell, w) in enumerate(zip(cells, widths)))
+    return "".join(f"{cell:<{w}}" if i == 0 else f"{cell:>{w}}"
+                   for i, (cell, (_, _, w)) in enumerate(zip(cells, COLUMNS)))
 
 
-print(line(headers))
+print(line([header for _, header, _ in COLUMNS]))
 for row in rows:
-    print(line([str(row.get(column, "")) for column in columns]))
+    print(line([str(row.get(key, "")) for key, _, _ in COLUMNS]))
 if csv_file:
     with open(csv_file, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=columns)
+        writer = csv.DictWriter(file, fieldnames=[key for key, _, _ in COLUMNS])
         writer.writeheader()
         writer.writerows(rows)
 

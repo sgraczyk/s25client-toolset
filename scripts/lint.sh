@@ -42,7 +42,6 @@ fi
 if have "${luac}"; then
     echo "== ${luac} -p: ${#lua_files[@]} files"
     "${luac}" -p "${lua_files[@]}" || status=1
-    rm -f luac.out
 fi
 
 if [[ ${#missing[@]} -gt 0 && ${LINT_STRICT:-0} == 1 ]]; then

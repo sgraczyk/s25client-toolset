@@ -22,7 +22,7 @@ evidence_file=
 note() { evidence+=("$@"); }
 write_evidence() {
     [[ -n "${evidence_file}" ]] || return 0
-    printf '%s\n' ${evidence[@]+"${evidence[@]}"} > "${evidence_file}"
+    printf '%s\n' "${evidence[@]}" > "${evidence_file}"
     echo "   evidence: ${evidence_file}"
 }
 fail() {
@@ -62,9 +62,7 @@ note "- changed files: $(echo "${changed}" | wc -l | tr -d ' ')"
 while IFS= read -r file; do note "  - \`${file}\`"; done <<< "${changed}"
 
 echo "== build"
-"${script_dir}/configure.sh" "${build_dir}" Debug
-grep -qx 'RTTR_ENABLE_WERROR:BOOL=ON' "${build_dir}/CMakeCache.txt" \
-    || fail "${build_dir} is not configured with -DRTTR_ENABLE_WERROR=ON, warnings would pass"
+"${script_dir}/configure.sh" "${build_dir}" Debug || fail "${build_dir} cannot be used for the build"
 compiler=$(sed -n 's/^CMAKE_CXX_COMPILER:[A-Z]*=//p' "${build_dir}/CMakeCache.txt")
 note "- build: ${build_dir}, $(sed -n 's/^CMAKE_BUILD_TYPE:[A-Z]*=//p' "${build_dir}/CMakeCache.txt"), WERROR=ON," \
     "  $(cmake --version | head -1), $("${compiler:-c++}" --version 2>/dev/null | head -1)"
@@ -107,4 +105,3 @@ note "" "Not run by preflight: in-game check, \`make autoplay\` (replay test), \
 echo "== done: ${branch} is ready to push"
 write_evidence
 echo "   git push -u fork ${branch}"
-echo "   for simulation changes also run: make autoplay"

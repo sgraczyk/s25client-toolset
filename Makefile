@@ -1,7 +1,9 @@
 # Entry points. The game checkout is $S25CLIENT_DIR (default ~/Projects/open-source/s25client).
 S25CLIENT_DIR ?= $(HOME)/Projects/open-source/s25client
 BUILD ?= $(S25CLIENT_DIR)/build
-JOBS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)
+ifndef JOBS
+JOBS := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)
+endif
 export S25CLIENT_DIR BUILD JOBS
 
 .PHONY: help build test preflight change scenario-mines autoplay replay-diff check-presets lint clean-logs

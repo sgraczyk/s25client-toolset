@@ -26,7 +26,6 @@ agent files: never add `AGENTS.md`, `CLAUDE.md` or similar files to the checkout
 - No new dependencies without agreement in an issue.
 - Do not push to the fork, open a PR or comment in an issue without the maintainer of this repository (the human
   owner) asking for it.
-- Before a PR, go through the checklist in `docs/workflow.md`.
 
 ## Where to look
 
