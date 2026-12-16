@@ -20,6 +20,8 @@ Nothing here is needed to build or run the game.
 | `docs/verification.md` | What evidence a change needs, with the commands and the gotchas |
 | `docs/addons.md` | Addon ids, option indices and the preset file format |
 | `docs/scenarios.md` | How the scenario harness works and what it cannot check |
+| `docs/audits/` | Technical audits of this toolset, with open findings |
+| `.claude/` | Claude Code project settings: asks before any push, PR or issue action |
 
 ## Quickstart (new machine)
 

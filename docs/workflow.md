@@ -38,6 +38,28 @@ make autoplay      # only for simulation changes, needs build-rel/, see docs/ver
 `make preflight` fails on: uncommitted changes in unrelated files, a branch that is behind `origin/master`, a build
 error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that `clang-format` would change.
 
+CI does not run these, but the maintainers expect them to pass before a review request:
+
+```bash
+tools/runClangTidy.sh    # clang-tidy 18, with a configured build tree
+reuse lint               # SPDX headers in new files
+```
+
+Changes to `doc/` also need to pass the project's markdown lint.
+
+## Ready for a PR
+
+- [ ] The diff solves one problem; nothing "while at it".
+- [ ] Every new constant is named and justified; no dead code.
+- [ ] A test exists and fails without the change; `ctest` is green.
+- [ ] `make preflight` passes (clang-format 10, build with `WERROR=ON`).
+- [ ] clang-tidy and `reuse lint` are clean.
+- [ ] Behaviour or visuals changed: checked in the game (screenshot, replay or `ai-battle` output).
+- [ ] Simulation changed: `make autoplay` passes.
+- [ ] PR body: what, why, how tested, what was not tested, AI section filled in truthfully.
+- [ ] Branch rebased on `origin/master`; commits in English and meaningful.
+- [ ] The owner of this repository asked for the push and the PR.
+
 ## Pull requests
 
 - Fill the project template (`.github/pull_request_template.md`) completely, including the section about AI-assisted
@@ -46,7 +68,9 @@ error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), 
 - Attach evidence for gameplay changes: `ai-battle` output, screenshots, a replay.
 - Do not leave template comments (`<!--- ... -->`) or empty sections in the description.
 - Watch CI with `gh pr checks <number> --watch`; do not push just to see what CI says.
-- Answer every review comment: apply the suggestion or explain why not.
+- Answer every review comment: apply the suggestion or explain why not. When a reviewer proposes a simplification,
+  take it unless there is a technical argument against it.
+- Review takes weeks. Ping a stalled PR at most once every 7 days, and ask about blockers rather than for a merge.
 
 ## Reporting results
 
