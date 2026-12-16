@@ -8,6 +8,7 @@
 
 set -euo pipefail
 
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 s25client_dir=${S25CLIENT_DIR:-"${HOME}/Projects/open-source/s25client"}
 build_dir=${BUILD:-"${s25client_dir}/build"}
 clang_format=${CLANG_FORMAT:-"${HOME}/.local/bin/clang-format"}
@@ -23,8 +24,7 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 
 echo "== branch ${branch}"
 git fetch origin --quiet
-ahead=$(git rev-list --count "${base_ref}..HEAD")
-behind=$(git rev-list --count "HEAD..${base_ref}")
+read -r behind ahead < <(git rev-list --left-right --count "${base_ref}...HEAD")
 echo "   commits ahead of ${base_ref}: ${ahead}, behind: ${behind}"
 [[ ${ahead} -gt 0 ]] || fail "no commits on this branch"
 [[ ${behind} -eq 0 ]] || fail "branch is behind ${base_ref}; rebase before pushing (git rebase ${base_ref})"
@@ -35,18 +35,18 @@ ${dirty}"
 
 changed=$(git diff --name-only "${base_ref}...HEAD")
 echo "== changed files"
-echo "${changed}" | sed 's/^/   /'
+nl=$'\n'
+echo "   ${changed//${nl}/${nl}   }"
 unexpected=$(echo "${changed}" | grep -vE '^(libs/|tests/|extras/|doc/|data/|CMakeLists.txt|external/|\.github/)' || true)
 [[ -z "${unexpected}" ]] || echo "   note: files outside the usual change areas:
 ${unexpected}"
 
 echo "== build"
-if [[ ! -f "${build_dir}/CMakeCache.txt" ]]; then
-    cmake -S . -B "${build_dir}" -DCMAKE_BUILD_TYPE=Debug -DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF
-fi
-cmake --build "${build_dir}" -j"${JOBS:-8}" 2>&1 | grep -E "warning:|error:" | grep -v "no platform load command" \
-    && fail "build produced warnings/errors (see above)"
-echo "   ok (no compiler warnings)"
+"${script_dir}/configure.sh" "${build_dir}" Debug
+grep -qx 'RTTR_ENABLE_WERROR:BOOL=ON' "${build_dir}/CMakeCache.txt" \
+    || fail "${build_dir} is not configured with -DRTTR_ENABLE_WERROR=ON, warnings would pass"
+cmake --build "${build_dir}" -j"${JOBS:-8}" || fail "build failed (warnings are errors)"
+echo "   ok"
 
 echo "== tests"
 ctest --test-dir "${build_dir}" --output-on-failure -j"${JOBS:-8}" | tail -3

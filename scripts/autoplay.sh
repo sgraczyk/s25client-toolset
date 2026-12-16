@@ -7,25 +7,12 @@
 
 set -euo pipefail
 
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 s25client_dir=${S25CLIENT_DIR:-"${HOME}/Projects/open-source/s25client"}
 build_dir=${BUILD_REL:-"${s25client_dir}/build-rel"}
 
 cd "${s25client_dir}"
-
-if [[ ! -f "${build_dir}/CMakeCache.txt" ]]; then
-    echo "== configuring ${build_dir}"
-    cmake_args=(
-        -S . -B "${build_dir}"
-        -DCMAKE_BUILD_TYPE=RelWithDebInfo
-        -DRTTR_ENABLE_WERROR=ON
-        -DRTTR_BUNDLE=OFF
-    )
-    if [[ -d /opt/local/libexec/boost ]]; then
-        boost_dir=$(find /opt/local/libexec/boost -maxdepth 1 -type d -name '1.*' | sort -V | tail -1)
-        cmake_args+=(-DCMAKE_PREFIX_PATH="/opt/local;${boost_dir}" -DBOOST_ROOT="${boost_dir}")
-    fi
-    cmake "${cmake_args[@]}"
-fi
+"${script_dir}/configure.sh" "${build_dir}" RelWithDebInfo
 
 echo "== building"
 cmake --build "${build_dir}" -j"${JOBS:-8}"

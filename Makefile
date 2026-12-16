@@ -2,6 +2,7 @@
 S25CLIENT_DIR ?= $(HOME)/Projects/open-source/s25client
 BUILD ?= $(S25CLIENT_DIR)/build
 JOBS ?= 8
+export S25CLIENT_DIR BUILD JOBS
 
 .PHONY: help build test preflight change scenario-mines autoplay clean-logs
 
@@ -15,10 +16,7 @@ help:
 	@echo "make clean-logs     remove scenario run logs from the temp dir"
 
 build:
-	@if [ ! -f "$(BUILD)/CMakeCache.txt" ]; then \
-		cmake -S "$(S25CLIENT_DIR)" -B "$(BUILD)" -DCMAKE_BUILD_TYPE=Debug \
-			-DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF; \
-	fi
+	./scripts/configure.sh "$(BUILD)" Debug
 	cmake --build "$(BUILD)" -j$(JOBS)
 
 test: build
@@ -28,14 +26,13 @@ preflight:
 	./scripts/preflight.sh
 
 change:
-	@test -n "$(NAME)" || { echo "usage: make change NAME=<short-name>"; exit 1; }
-	./scripts/new-change.sh "$(NAME)"
+	./scripts/new-change.sh $(NAME)
 
 scenario-mines:
 	./scenarios/mine-deposit/run.sh $(SCENARIO_ARGS)
 
 autoplay:
-	S25CLIENT_DIR="$(S25CLIENT_DIR)" ./scripts/autoplay.sh $(AUTOPLAY_ARGS)
+	./scripts/autoplay.sh $(AUTOPLAY_ARGS)
 
 clean-logs:
-	rm -rf "$${TMPDIR:-/tmp}"/s25client-scenario-* 2>/dev/null || true
+	rm -rf "$${TMPDIR:-/tmp}"/s25client-scenario-*

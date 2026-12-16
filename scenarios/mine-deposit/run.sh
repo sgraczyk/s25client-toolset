@@ -29,7 +29,8 @@ usage: $(basename "$0") [options]
   --map PATH        map inside the RTTR data dir (default: ${map_path})
   --gf N            game frames per run (default: ${gf})
   --seed N          random_init and random_ai_init (default: ${seed})
-  --presets LIST    comma separated, from: default,1.5x,2x,3x,4x,inexhaustible (default: ${presets})
+  --presets LIST    comma separated: default or a presets/mines-<name>.ini, e.g. 1.5x,2x,3x,4x,inexhaustible
+                    (default: ${presets})
   --players N       number of AI players, the first one is observed (default: ${players})
   --keep-logs       keep the run directories with the full game logs
   -h, --help        show this help
@@ -57,54 +58,33 @@ done
 map_file="${data_dir}/${map_path}"
 [[ -f "${map_file}" ]] || { echo "error: map not found at ${map_file}" >&2; exit 1; }
 
-# Addon ids of the per-mine resource behavior list addons (see libs/s25main/addons/const_addons.h).
-addon_ids=(8388608 8388609 8388610 8388611) # granite, coal, iron, gold
-# Option index inside that list addon.
-case_index() {
-    case "$1" in
-        default) echo "" ;;   # no settings file at all
-        inexhaustible) echo 1 ;;
-        s4like) echo 2 ;;
-        workeverywhere) echo 3 ;;
-        1.5x) echo 4 ;;
-        2x) echo 5 ;;
-        3x) echo 6 ;;
-        4x) echo 7 ;;
-        *) echo "error: unknown preset '$1'" >&2; exit 1 ;;
-    esac
-}
+preset_dir="${script_dir}/../../presets"
+IFS=',' read -r -a preset_list <<< "${presets}"
+for preset in "${preset_list[@]}"; do
+    [[ ${preset} == default || -f "${preset_dir}/mines-${preset}.ini" ]] \
+        || { echo "error: unknown preset '${preset}' (no ${preset_dir}/mines-${preset}.ini)" >&2; exit 1; }
+done
 
-work_dir=$(mktemp -d)
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/s25client-scenario-XXXXXX")
 trap '[[ ${keep_logs} == 1 ]] || rm -rf "${work_dir}"' EXIT
 
 # The Lua script cannot read map files, so the deposit list is generated and prepended.
-python3 "${script_dir}/../tools/swd_info.py" "${map_file}" --resource coal --near 8 --lua-table COAL_DEPOSITS \
-    > "${work_dir}/deposits.lua"
-cat "${work_dir}/deposits.lua" "${script_dir}/scenario.lua" > "${work_dir}/scenario.lua"
+{
+    python3 "${script_dir}/../tools/swd_info.py" "${map_file}" --resource coal --near 8 --lua-table COAL_DEPOSITS
+    cat "${script_dir}/scenario.lua"
+} > "${work_dir}/scenario.lua"
 
-ai_args=()
-for ((i = 0; i < players; ++i)); do
-    # The observed player has to be a real AI, the others only keep the game running.
-    if [[ ${i} == 0 ]]; then ai_args+=(--ai aijh); else ai_args+=(--ai dummy); fi
-done
+# The observed player has to be a real AI, the others only keep the game running.
+ai_args=(--ai aijh)
+for ((i = 1; i < players; ++i)); do ai_args+=(--ai dummy); done
 
-summary=""
-IFS=',' read -r -a preset_list <<< "${presets}"
 for preset in "${preset_list[@]}"; do
-    index=$(case_index "${preset}")
     settings_args=()
-    if [[ -n "${index}" ]]; then
-        settings="${work_dir}/addons-${preset}.ini"
-        {
-            echo "[addons]"
-            for id in "${addon_ids[@]}"; do echo "${id}=${index}"; done
-        } > "${settings}"
-        settings_args=(--settings "${settings}")
-    fi
+    [[ ${preset} == default ]] || settings_args=(--settings "${preset_dir}/mines-${preset}.ini")
 
     userdata="${work_dir}/userdata-${preset}"
     mkdir -p "${userdata}"
-    echo "=== preset ${preset} (option index ${index:-none}), ${gf} GF "
+    echo "=== preset ${preset}, ${gf} GF"
     RTTR_USERDATA_DIR="${userdata}" "${ai_battle}" \
         --map "<RTTR_RTTR>/${map_path}" \
         "${ai_args[@]}" \
@@ -121,7 +101,6 @@ for preset in "${preset_list[@]}"; do
     scenario_log=$(find "${userdata}" -name "*.log" -type f -print -quit)
     [[ -n "${scenario_log}" ]] || { echo "error: no game log for preset ${preset} (was anything logged?)" >&2; exit 1; }
     grep -a "SCENARIO " "${scenario_log}" | sed 's/.*SCENARIO //' | tee "${work_dir}/scenario-${preset}.txt"
-    summary+="${preset} ${work_dir}/scenario-${preset}.txt"$'\n'
 done
 
 echo
@@ -137,14 +116,14 @@ for preset in presets:
     with open(f"{work_dir}/scenario-{preset}.txt", errors="replace") as file:
         for line in file:
             gf = re.search(r"gf=(\d+)", line)
-            coal = re.search(r"coal=(\d+) ", line + " ")
+            coal = re.search(r"coal=(\d+)\b", line)
             if gf and coal:
                 samples.append((int(gf.group(1)), int(coal.group(1))))
     if not samples:
         print(f"{preset:<14}{'no samples':>11}")
         continue
     last_growth = samples[0][0]
-    for (gf_prev, coal_prev), (gf, coal) in zip(samples, samples[1:]):
+    for (_, coal_prev), (gf, coal) in zip(samples, samples[1:]):
         if coal != coal_prev:
             last_growth = gf
     start, end = samples[0][1], samples[-1][1]

@@ -17,14 +17,13 @@ local ORDER_GF = 2000   -- when the mine is ordered
 local LOG_EVERY = 2000
 local SUPPLY_EVERY = 10000
 
-local setupDone, ordered = false, false
-local hq, target
+local player, target
 
 local function log(msg)
     rttr:Log("SCENARIO " .. msg)
 end
 
-local function nearestDeposit()
+local function nearestDeposit(hq)
     local best, bestDist = nil, math.huge
     for _, deposit in ipairs(COAL_DEPOSITS) do
         local dist = math.max(math.abs(deposit.x - hq.x), math.abs(deposit.y - hq.y))
@@ -47,13 +46,11 @@ local function setup(p)
 end
 
 function onGameFrame(gf)
-    local p = rttr:GetPlayer(AI)
-    if not setupDone then
-        setupDone = true
-        local hx, hy = p:GetHQPos()
-        hq = {x = hx, y = hy}
-        setup(p)
-        local deposit, dist = nearestDeposit()
+    if not player then
+        player = rttr:GetPlayer(AI)
+        local hx, hy = player:GetHQPos()
+        setup(player)
+        local deposit, dist = nearestDeposit({x = hx, y = hy})
         if deposit then
             target = deposit
             log(string.format("setup hq=%d,%d target=%d,%d depositAmount=%d distance=%d", hx, hy, deposit.x,
@@ -62,17 +59,17 @@ function onGameFrame(gf)
             log(string.format("setup hq=%d,%d no coal deposit in range", hx, hy))
         end
     end
-    if not ordered and gf >= ORDER_GF and target then
-        ordered = true
-        p:AIConstructionOrder(target.x, target.y, BLD_COALMINE)
+    if target and gf >= ORDER_GF then
+        player:AIConstructionOrder(target.x, target.y, BLD_COALMINE)
         log(string.format("gf=%d ordered coal mine at %d,%d", gf, target.x, target.y))
+        target = nil
     end
     if gf % SUPPLY_EVERY == 0 then
-        p:AddWares({[GD_FISH] = 500})
+        player:AddWares({[GD_FISH] = 500})
     end
     if gf % LOG_EVERY == 0 then
-        log(string.format("gf=%d coal=%d coalMines=%d ironMines=%d goldMines=%d", gf, p:GetNumWares(GD_COAL),
-                          p:GetNumBuildings(BLD_COALMINE), p:GetNumBuildings(BLD_IRONMINE),
-                          p:GetNumBuildings(BLD_GOLDMINE)))
+        log(string.format("gf=%d coal=%d coalMines=%d ironMines=%d goldMines=%d", gf, player:GetNumWares(GD_COAL),
+                          player:GetNumBuildings(BLD_COALMINE), player:GetNumBuildings(BLD_IRONMINE),
+                          player:GetNumBuildings(BLD_GOLDMINE)))
     end
 end
