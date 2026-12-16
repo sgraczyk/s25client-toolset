@@ -6,16 +6,13 @@ the same tools.
 ## Build (Debug, warnings are errors)
 
 ```bash
-cd "$S25CLIENT_DIR"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF
-cmake --build build -j8
+make build      # configures $S25CLIENT_DIR/build once (scripts/configure.sh), then builds
 ```
 
-macOS with MacPorts needs the prefixes, otherwise CMake does not find Boost:
-
-```bash
--DCMAKE_PREFIX_PATH="/opt/local;/opt/local/libexec/boost/1.88" -DBOOST_ROOT=/opt/local/libexec/boost/1.88
-```
+`scripts/configure.sh` sets `-DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF` and, on macOS with MacPorts, the newest Boost
+under `/opt/local/libexec/boost`; without those prefixes CMake does not find Boost. Set `RTTR_GAMEDIR` to the original
+game data before the first configure. In a linked git worktree the project's revision detection fails, so the script
+passes `-DRTTR_REVISION` itself (the revision then stays at the configure-time commit).
 
 The linker warnings about `liblua52.a ... no platform load command` come from the prebuilt Lua library and are not
 from the change.
@@ -23,7 +20,7 @@ from the change.
 ## Tests
 
 ```bash
-ctest --test-dir build --output-on-failure -j8     # 20 tests, ~10 s
+ctest --test-dir build --output-on-failure -j8
 ctest --test-dir build -R Test_integration -V      # details for one suite
 ./build/bin/Test_integration --run_test="Production*" --report_level=short
 ```
@@ -34,15 +31,16 @@ ctest --test-dir build -R Test_integration -V      # details for one suite
 
 ## Red before green
 
-For a bugfix or a new option, break the implementation on purpose (or stash it) and confirm the new test fails,
-then restore:
+For a bugfix or a new option, confirm the new test fails without the implementation. `scripts/red-check.sh` puts the
+given implementation files back to their `origin/master` version (the tests stay as committed), builds the test
+target, expects the test to fail, then restores the files and rebuilds. A build that fails without the implementation
+is not counted as red, because the test never ran:
 
 ```bash
-git stash push -- libs/s25main/figures/nofMiner.cpp   # or edit the check away
-cmake --build build -j8 --target Test_integration
-./build/bin/Test_integration --run_test="Production/<case>" --report_level=short   # must fail
-git stash pop && cmake --build build -j8
+./scripts/red-check.sh --target Test_integration --test "Production/<case>" libs/s25main/figures/nofMiner.cpp
 ```
+
+It needs a clean working tree and never uses `git stash`, which is shared by all worktrees.
 
 ## Formatting
 
@@ -68,14 +66,18 @@ Both seeds must be set: `--random_ai_init` defaults to the wall clock even when 
 it the AI plays differently on every run.
 
 Determinism check for a change that touches the simulation: record a replay with the *old* and the *new* build using
-the same seeds and compare them. The replay header stores a save timestamp, so mask the first 25 bytes:
+the same seeds and compare them. `make replay-diff` does this. It builds the base ref (default `origin/master`) once in
+a separate worktree next to the checkout, and reuses that build on later runs:
 
 ```bash
-./bin/ai-battle -m "<RTTR_RTTR>/MAPS/OTHER/Eis.swd" --ai aijh --ai aijh --maxGF 20000 \
-    --random_init 42 --random_ai_init 42 --replay /tmp/new.rpl
-python3 -c "a=open('/tmp/old.rpl','rb').read(); b=open('/tmp/new.rpl','rb').read(); \
-print('identical apart from timestamp:', a[:17]+a[25:]==b[:17]+b[25:])"
+make replay-diff                                    # origin/master vs. the current build, Eis.swd, 20000 GF
+./scripts/replay-diff.sh --old-ref <ref> --gf 50000 --map MAPS/OTHER/Suempfe.swd
 ```
+
+The replay header holds the build's git revision (bytes 9–16) and the save time (bytes 17–24). Two different builds
+always differ there, so the script compares the files without those 16 bytes. Both runs read the RTTR data of the
+current build, so only the code differs. A difference anywhere else means the
+change alters the simulation: either that is intended and the PR says so, or it is a bug.
 
 ## Observing something the game does not expose
 
@@ -90,14 +92,11 @@ description, not in the diff.
 Requires an optimized build; the test is registered for `Release`/`RelWithDebInfo` only:
 
 ```bash
-cmake -S . -B build-rel -DCMAKE_BUILD_TYPE=RelWithDebInfo -DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF \
-      -DCMAKE_PREFIX_PATH="/opt/local;/opt/local/libexec/boost/1.88" -DBOOST_ROOT=/opt/local/libexec/boost/1.88
-cmake --build build-rel -j8
-ctest --test-dir build-rel -C RelWithDebInfo -R autoplay --output-on-failure
+make autoplay      # configures $S25CLIENT_DIR/build-rel once, builds it, runs ctest -C RelWithDebInfo -R autoplay
 ```
 
 `-C RelWithDebInfo` is required: without a configuration `ctest` filters the test out and reports "No tests were
-found". The test replays `tests/testData/200kGFs.rpl` and `SeaMap300kGfs.rpl` (~30 s) and fails on a desync.
+found". The test replays `tests/testData/200kGFs.rpl` and `SeaMap300kGfs.rpl` and fails on a desync.
 
 ## Static analysis (not part of every change)
 

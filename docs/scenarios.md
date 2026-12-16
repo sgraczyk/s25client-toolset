@@ -8,6 +8,7 @@ and allow comparing addon settings against each other.
 make scenario-mines                                   # default, 2x, 4x; 250k GF each
 ./scenarios/mine-deposit/run.sh --presets default,1.5x,2x,3x,4x --gf 400000
 ./scenarios/mine-deposit/run.sh --map "MAPS/OTHER/Eis.swd" --gf 150000
+./scenarios/mine-deposit/run.sh --expect-increasing --csv /tmp/mines.csv   # exit 1 if coal drops along the presets
 ```
 
 Requirements: a built checkout with `bin/ai-battle` and the RTTR data dir (default
@@ -29,8 +30,10 @@ Result on `MAPS/OTHER/Suempfe.swd` (the map with the least coal in the data set)
 | 4x | 32 | 573 | 541 | not reached (still growing at 250k GF) |
 
 The ordering is clear, the ratio is **not** the addon multiplier: the AI expands differently in each run and builds a
-different number of mines. This is a qualitative check; the quantitative check is
-`tests/s25Main/integration/testProduction.cpp`.
+different number of mines. The summary therefore also shows the most coal mines the player had at once and the coal produced per mine;
+"last growth GF" is `none` when nothing was produced and `still growing` when the stock grew in the last sample.
+`--expect-increasing` turns the ordering into a pass/fail result (non-decreasing along the preset order). This is a
+qualitative check; the quantitative check is `tests/s25Main/integration/testProduction.cpp`.
 
 ## `tools/swd_info.py`
 

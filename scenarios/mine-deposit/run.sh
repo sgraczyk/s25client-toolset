@@ -21,6 +21,8 @@ seed=7
 players=2
 presets="default,2x,4x"
 keep_logs=${KEEP_LOGS:-0}
+expect_increasing=0
+csv_file=
 
 usage() {
     cat <<EOF
@@ -33,6 +35,10 @@ usage: $(basename "$0") [options]
                     (default: ${presets})
   --players N       number of AI players, the first one is observed (default: ${players})
   --keep-logs       keep the run directories with the full game logs
+  --expect-increasing
+                    exit 1 unless every preset produced coal and the amount grows along the
+                    preset order (e.g. default,2x,4x), from the first to the last
+  --csv FILE        also write the summary as CSV
   -h, --help        show this help
 
 Environment: S25CLIENT_DIR (checkout, default ~/Projects/open-source/s25client), RTTR_DATA_DIR
@@ -48,6 +54,8 @@ while [[ $# -gt 0 ]]; do
         --presets) presets=$2; shift 2 ;;
         --players) players=$2; shift 2 ;;
         --keep-logs) keep_logs=1; shift ;;
+        --expect-increasing) expect_increasing=1; shift ;;
+        --csv) csv_file=$2; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown option: $1" >&2; usage >&2; exit 1 ;;
     esac
@@ -66,7 +74,7 @@ for preset in "${preset_list[@]}"; do
 done
 
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/s25client-scenario-XXXXXX")
-trap '[[ ${keep_logs} == 1 ]] || rm -rf "${work_dir}"' EXIT
+trap 'if [[ ${keep_logs} == 1 ]]; then echo "kept run directory: ${work_dir}"; else rm -rf "${work_dir}"; fi' EXIT
 
 # The Lua script cannot read map files, so the deposit list is generated and prepended.
 {
@@ -92,7 +100,7 @@ for preset in "${preset_list[@]}"; do
         --maxGF "${gf}" \
         --random_init "${seed}" --random_ai_init "${seed}" \
         --lua "${work_dir}/scenario.lua" \
-        "${settings_args[@]}" > "${work_dir}/battle-${preset}.log" 2>&1 || {
+        ${settings_args[@]+"${settings_args[@]}"} > "${work_dir}/battle-${preset}.log" 2>&1 || {
             echo "error: ai-battle failed for preset ${preset}" >&2
             tail -20 "${work_dir}/battle-${preset}.log" >&2
             exit 1
@@ -105,31 +113,62 @@ done
 
 echo
 echo "=== summary (coal stock of the observed player; production stops when the deposit is dry)"
-python3 - "${work_dir}" "${presets}" <<'PY'
+python3 - "${work_dir}" "${presets}" "${expect_increasing}" "${csv_file}" <<'PY'
+import csv
 import re
 import sys
 
 work_dir, presets = sys.argv[1], sys.argv[2].split(",")
-print(f"{'preset':<14}{'coal start':>11}{'coal end':>10}{'produced':>10}{'last growth GF':>16}")
+expect_increasing, csv_file = sys.argv[3] == "1", sys.argv[4]
+# (CSV column, table header, table width)
+COLUMNS = [("preset", "preset", 14), ("coal_start", "coal start", 11), ("coal_end", "coal end", 10),
+           ("produced", "produced", 10), ("coal_mines_max", "max mines", 11), ("produced_per_mine", "per mine", 10),
+           ("last_growth_gf", "last growth GF", 16)]
+
+
+def last_growth(samples):
+    growth = [gf for (_, prev, _), (gf, coal, _) in zip(samples, samples[1:]) if coal != prev]
+    if not growth:
+        return "none"
+    return "still growing" if growth[-1] == samples[-1][0] else str(growth[-1])
+
+
+rows = []
 for preset in presets:
     samples = []
     with open(f"{work_dir}/scenario-{preset}.txt", errors="replace") as file:
         for line in file:
-            gf = re.search(r"gf=(\d+)", line)
-            coal = re.search(r"coal=(\d+)\b", line)
-            if gf and coal:
-                samples.append((int(gf.group(1)), int(coal.group(1))))
+            values = dict(re.findall(r"(gf|coal|coalMines)=(\d+)\b", line))
+            if len(values) == 3:
+                samples.append((int(values["gf"]), int(values["coal"]), int(values["coalMines"])))
     if not samples:
-        print(f"{preset:<14}{'no samples':>11}")
+        rows.append({"preset": preset, "coal_start": "no samples"})
         continue
-    last_growth = samples[0][0]
-    for (_, coal_prev), (gf, coal) in zip(samples, samples[1:]):
-        if coal != coal_prev:
-            last_growth = gf
-    start, end = samples[0][1], samples[-1][1]
-    print(f"{preset:<14}{start:>11}{end:>10}{end - start:>10}{last_growth:>16}")
-PY
+    start, end, mines = samples[0][1], samples[-1][1], max(sample[2] for sample in samples)
+    rows.append({"preset": preset, "coal_start": start, "coal_end": end, "produced": end - start,
+                 "coal_mines_max": mines, "produced_per_mine": f"{(end - start) / mines:.1f}" if mines else "-",
+                 "last_growth_gf": last_growth(samples)})
 
-if [[ ${keep_logs} == 1 ]]; then
-    echo "kept run directory: ${work_dir}"
-fi
+
+def line(cells):
+    return "".join(f"{cell:<{w}}" if i == 0 else f"{cell:>{w}}"
+                   for i, (cell, (_, _, w)) in enumerate(zip(cells, COLUMNS)))
+
+
+print(line([header for _, header, _ in COLUMNS]))
+for row in rows:
+    print(line([str(row.get(key, "")) for key, _, _ in COLUMNS]))
+if csv_file:
+    with open(csv_file, "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=[key for key, _, _ in COLUMNS])
+        writer.writeheader()
+        writer.writerows(rows)
+
+if expect_increasing:
+    produced = [row.get("produced") for row in rows]
+    if (None in produced or min(produced) <= 0 or produced[-1] <= produced[0]
+            or any(a > b for a, b in zip(produced, produced[1:]))):
+        print(f"FAIL: coal produced does not grow along {','.join(presets)}: {produced}")
+        sys.exit(1)
+    print(f"ok: coal produced grows along {','.join(presets)}: {produced}")
+PY

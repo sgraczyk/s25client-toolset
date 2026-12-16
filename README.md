@@ -16,30 +16,36 @@ Nothing here is needed to build or run the game.
 | `scripts/new-change.sh` | Creates a topic branch from `origin/master` in the checkout |
 | `scripts/preflight.sh` | Build, tests, formatting and branch hygiene before pushing |
 | `scripts/configure.sh` | Configures a build tree once (warnings as errors, MacPorts Boost detection) |
+| `scripts/red-check.sh` | Confirms a new test fails without the implementation |
+| `scripts/replay-diff.sh` | Determinism: compares replays of the base and the current build |
+| `scripts/check-presets.py` | Checks the preset INIs against the addon ids and options in the checkout |
+| `scripts/lint.sh` | ShellCheck, ruff and luac for this repository (`make lint`, also in CI) |
 | `docs/workflow.md` | Fork/branch/commit/PR flow for this project |
 | `docs/verification.md` | What evidence a change needs, with the commands and the gotchas |
 | `docs/addons.md` | Addon ids, option indices and the preset file format |
 | `docs/scenarios.md` | How the scenario harness works and what it cannot check |
+| `.claude/` | Claude Code project settings: asks before any push, PR or issue action |
 
 ## Quickstart (new machine)
 
 ```bash
-git clone git@github.com:sgraczyk/s25client.git ~/Projects/open-source/s25client
+git clone --recurse-submodules https://github.com/Return-To-The-Roots/s25client ~/Projects/open-source/s25client
+git -C ~/Projects/open-source/s25client remote add fork git@github.com:sgraczyk/s25client.git
 git clone git@github.com:sgraczyk/s25client-toolset.git ~/Projects/sgraczyk/s25client-toolset
-
-cd ~/Projects/open-source/s25client
-git remote add fork git@github.com:sgraczyk/s25client.git   # if missing
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRTTR_ENABLE_WERROR=ON -DRTTR_BUNDLE=OFF
-cmake --build build -j8 && ctest --test-dir build -j8
 ```
 
-Then use the toolset:
+`origin` is upstream (read), `fork` is yours (push); the scripts rely on that, see `docs/workflow.md`. Then build and use
+the toolset:
 
 ```bash
 cd ~/Projects/sgraczyk/s25client-toolset
+make test                    # configures and builds the Debug tree, runs the unit tests
 make scenario-mines          # runs the mine-deposit scenario, see docs/scenarios.md
 make preflight               # build + tests + clang-format for the current branch
 ```
+
+Sessions start in this repository. For Claude Code, add the checkout as a working directory in
+`.claude/settings.local.json` (`permissions.additionalDirectories`).
 
 `S25CLIENT_DIR` overrides the checkout path (default `~/Projects/open-source/s25client`).
 

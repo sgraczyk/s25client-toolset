@@ -32,11 +32,38 @@ gh pr create --repo Return-To-The-Roots/s25client --head sgraczyk:feature/<name>
 
 ```bash
 make preflight     # build, ctest, clang-format on changed files, branch sanity checks
-make autoplay      # only for simulation changes, needs build-rel/, see docs/verification.md
+make autoplay      # only for simulation changes, configures build-rel/ once, see docs/verification.md
 ```
 
-`make preflight` fails on: uncommitted changes in unrelated files, a branch that is behind `origin/master`, a build
-error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that `clang-format` would change.
+`make preflight` fails on: any uncommitted change in the checkout, a branch that is behind `origin/master`, a build
+error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that
+`clang-format` would change, or a missing `clang-format` (`ALLOW_NO_FORMAT=1` skips that check).
+
+It writes what it ran to `$TMPDIR/s25client-preflight-<commit>.md`: branch, base, changed files, compiler and CMake
+versions, the test summary, the clang-format result and what preflight does not cover. Use it for the "how it was
+tested" part of the PR, and add what you ran on top (`make autoplay`, `make replay-diff`, scenarios, in-game checks).
+
+CI does not run these, but the maintainers expect them to pass before a review request:
+
+```bash
+tools/runClangTidy.sh    # clang-tidy 18, with a configured build tree
+reuse lint               # SPDX headers in new files
+```
+
+Changes to `doc/` also need to pass the project's markdown lint.
+
+## Ready for a PR
+
+- [ ] The diff solves one problem; nothing "while at it".
+- [ ] Every new constant is named and justified; no dead code.
+- [ ] A test exists and fails without the change; `ctest` is green.
+- [ ] `make preflight` passes with clang-format 10 (it only warns on another version) and a `WERROR=ON` build.
+- [ ] clang-tidy and `reuse lint` are clean.
+- [ ] Behaviour or visuals changed: checked in the game (screenshot, replay or `ai-battle` output).
+- [ ] Simulation changed: `make autoplay` passes.
+- [ ] PR body: what, why, how tested, what was not tested, AI section filled in truthfully.
+- [ ] Branch rebased on `origin/master`; commits in English and meaningful.
+- [ ] The owner of this repository asked for the push and the PR.
 
 ## Pull requests
 
@@ -46,7 +73,9 @@ error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), 
 - Attach evidence for gameplay changes: `ai-battle` output, screenshots, a replay.
 - Do not leave template comments (`<!--- ... -->`) or empty sections in the description.
 - Watch CI with `gh pr checks <number> --watch`; do not push just to see what CI says.
-- Answer every review comment: apply the suggestion or explain why not.
+- Answer every review comment: apply the suggestion or explain why not. When a reviewer proposes a simplification,
+  take it unless there is a technical argument against it.
+- Review takes weeks. Ping a stalled PR at most once every 7 days, and ask about blockers rather than for a merge.
 
 ## Reporting results
 

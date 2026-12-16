@@ -90,7 +90,7 @@ def main():
                         help="resource to report (default: coal)")
     parser.add_argument("--hq", type=int, default=0, help="player index whose start position is reported (default: 0)")
     parser.add_argument("--near", type=int, default=None,
-                        help="only report resource nodes within this hex distance of the chosen start position")
+                        help="only report resource nodes within this grid distance of the chosen start position")
     parser.add_argument("--lua-table", metavar="NAME", default=None,
                         help="print the matching nodes as a Lua table with the given name")
     args = parser.parse_args()
@@ -99,6 +99,8 @@ def main():
         data = file.read()
 
     width, height, num_players, hq_x, hq_y = read_header(data)
+    if not 0 <= args.hq < num_players:
+        raise MapError(f"--hq {args.hq} is out of range, the map has {num_players} players (0..{num_players - 1})")
     layers = read_layers(data, width, height)
 
     resource_layer = layers[RESOURCE_LAYER]
@@ -106,15 +108,15 @@ def main():
         raise MapError("the map has no resource layer")
     hq = (hq_x[args.hq], hq_y[args.hq])
 
-    def hex_distance(x, y):
-        # Only used to filter "near", a rough distance is enough for picking candidates.
+    def grid_distance(x, y):
+        # Chebyshev distance on the map coordinates, ignoring wrap-around: rough, but enough to pick candidates.
         return max(abs(x - hq[0]), abs(y - hq[1]))
 
     nodes = []
     for x, y, rtype, amount in deposit_nodes(resource_layer, width):
         if rtype != args.resource:
             continue
-        if args.near is not None and hex_distance(x, y) > args.near:
+        if args.near is not None and grid_distance(x, y) > args.near:
             continue
         nodes.append((x, y, amount))
 
@@ -132,7 +134,7 @@ def main():
     if nodes:
         by_amount = Counter(amount for _, _, amount in nodes)
         print("amounts: " + ", ".join(f"{k}: {v} nodes" for k, v in sorted(by_amount.items())))
-        nearest = sorted(nodes, key=lambda n: hex_distance(n[0], n[1]))[:5]
+        nearest = sorted(nodes, key=lambda n: grid_distance(n[0], n[1]))[:5]
         print(f"nearest to p{args.hq} {hq}: " +
               ", ".join(f"({x},{y}) amount {a}" for x, y, a in nearest))
 

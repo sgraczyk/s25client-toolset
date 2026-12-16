@@ -23,6 +23,7 @@ local function log(msg)
     rttr:Log("SCENARIO " .. msg)
 end
 
+-- Nearest by the same rough grid distance as tools/swd_info.py (Chebyshev, no wrap-around).
 local function nearestDeposit(hq)
     local best, bestDist = nil, math.huge
     for _, deposit in ipairs(COAL_DEPOSITS) do

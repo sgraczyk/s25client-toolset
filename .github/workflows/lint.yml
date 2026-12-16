@@ -5,13 +5,17 @@ on:
   pull_request:
 
 jobs:
-  scripts:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: ShellCheck
-        run: shellcheck $(git ls-files '*.sh')
-      - name: Python syntax
-        run: python3 -m py_compile $(git ls-files '*.py')
-      - name: Makefile dry run
-        run: make -n help
+      - name: Install linters
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends lua5.2  # shellcheck is preinstalled
+          pipx install ruff
+      - name: make lint
+        run: make lint
+        env:
+          LINT_STRICT: "1"
+          LUAC: luac5.2
