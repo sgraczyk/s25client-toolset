@@ -99,6 +99,8 @@ def main():
         data = file.read()
 
     width, height, num_players, hq_x, hq_y = read_header(data)
+    if not 0 <= args.hq < num_players:
+        raise MapError(f"--hq {args.hq} is out of range, the map has {num_players} players (0..{num_players - 1})")
     layers = read_layers(data, width, height)
 
     resource_layer = layers[RESOURCE_LAYER]

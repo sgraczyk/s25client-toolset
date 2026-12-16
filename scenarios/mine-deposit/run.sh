@@ -92,7 +92,7 @@ for preset in "${preset_list[@]}"; do
         --maxGF "${gf}" \
         --random_init "${seed}" --random_ai_init "${seed}" \
         --lua "${work_dir}/scenario.lua" \
-        "${settings_args[@]}" > "${work_dir}/battle-${preset}.log" 2>&1 || {
+        ${settings_args[@]+"${settings_args[@]}"} > "${work_dir}/battle-${preset}.log" 2>&1 || {
             echo "error: ai-battle failed for preset ${preset}" >&2
             tail -20 "${work_dir}/battle-${preset}.log" >&2
             exit 1

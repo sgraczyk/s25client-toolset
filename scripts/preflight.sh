@@ -18,7 +18,7 @@ cd "${s25client_dir}"
 
 fail() { echo "preflight: $*" >&2; exit 1; }
 
-[[ -d .git ]] || fail "not a git checkout: ${s25client_dir}"
+git rev-parse --is-inside-work-tree > /dev/null 2>&1 || fail "not a git checkout: ${s25client_dir}"
 branch=$(git rev-parse --abbrev-ref HEAD)
 [[ "${branch}" != "master" ]] || fail "on master; create a topic branch with make change NAME=<name>"
 
@@ -33,7 +33,7 @@ dirty=$(git status --porcelain || true)
 [[ -z "${dirty}" ]] || fail "uncommitted changes:
 ${dirty}"
 
-changed=$(git diff --name-only "${base_ref}...HEAD")
+changed=$(git diff --name-only --diff-filter=d "${base_ref}...HEAD")
 echo "== changed files"
 nl=$'\n'
 echo "   ${changed//${nl}/${nl}   }"
@@ -49,11 +49,18 @@ cmake --build "${build_dir}" -j"${JOBS:-8}" || fail "build failed (warnings are 
 echo "   ok"
 
 echo "== tests"
-ctest --test-dir "${build_dir}" --output-on-failure -j"${JOBS:-8}" | tail -3
+test_log=$(mktemp "${TMPDIR:-/tmp}/s25client-preflight-ctest-XXXXXX")
+ctest --test-dir "${build_dir}" --output-on-failure -j"${JOBS:-8}" > "${test_log}" 2>&1 \
+    || fail "tests failed, full output in ${test_log}:
+$(grep -A 50 'The following tests FAILED' "${test_log}" || tail -30 "${test_log}")"
+grep -E 'tests passed|Total Test time' "${test_log}" | sed 's/^/   /' || true
+rm -f "${test_log}"
 
 echo "== clang-format"
 if [[ ! -x "${clang_format}" ]]; then
-    echo "   skipped: ${clang_format} not found (CI uses clang-format 10)" >&2
+    [[ ${ALLOW_NO_FORMAT:-0} == 1 ]] \
+        || fail "${clang_format} not found; install clang-format 10 or set CLANG_FORMAT (ALLOW_NO_FORMAT=1 skips this check)"
+    echo "   skipped: ${clang_format} not found and ALLOW_NO_FORMAT=1" >&2
 else
     version=$("${clang_format}" --version | sed -E 's/.*version ([0-9.]+).*/\1/')
     [[ "${version}" == 10.* ]] || echo "   warning: clang-format ${version}, CI uses 10" >&2
