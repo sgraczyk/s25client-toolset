@@ -28,6 +28,16 @@ agent files: never add `AGENTS.md`, `CLAUDE.md` or similar files to the checkout
   owner) asking for it.
 - Before a PR, go through the checklist in `docs/workflow.md`.
 
+## Where to look
+
+- Starting a change: `make change NAME=<name>`, then `docs/workflow.md`.
+- Testing a change, red before green, determinism: `docs/verification.md` (`scripts/red-check.sh`,
+  `make replay-diff`, `make autoplay`).
+- Touching an addon or a preset: `docs/addons.md`, then `make check-presets`.
+- Observing a change in a real game: `docs/scenarios.md`.
+- Before a PR: `make preflight` and the checklist in `docs/workflow.md`.
+- Changing this repository: `make lint`.
+
 ## Working style
 
 - Read the code before proposing a change; prefer the existing idioms (`helpers::OptionalEnum`, `maxEnumValue`,

@@ -13,6 +13,10 @@ build_dir=${BUILD_REL:-"${s25client_dir}/build-rel"}
 
 cd "${s25client_dir}"
 "${script_dir}/configure.sh" "${build_dir}" RelWithDebInfo
+grep -qx 'CMAKE_BUILD_TYPE:STRING=RelWithDebInfo' "${build_dir}/CMakeCache.txt" \
+    || { echo "autoplay: ${build_dir} is not a RelWithDebInfo tree, the autoplay test would not exist" >&2; exit 1; }
+grep -qx 'RTTR_ENABLE_WERROR:BOOL=ON' "${build_dir}/CMakeCache.txt" \
+    || { echo "autoplay: ${build_dir} is not configured with -DRTTR_ENABLE_WERROR=ON" >&2; exit 1; }
 
 echo "== building"
 cmake --build "${build_dir}" -j"${JOBS:-8}"

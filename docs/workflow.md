@@ -39,6 +39,10 @@ make autoplay      # only for simulation changes, needs build-rel/, see docs/ver
 error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that
 `clang-format` would change, or a missing `clang-format` (`ALLOW_NO_FORMAT=1` skips that check).
 
+It writes what it ran to `$TMPDIR/s25client-preflight-<commit>.md`: branch, base, changed files, compiler and CMake
+versions, the test summary, the clang-format result and what preflight does not cover. Use it for the "how it was
+tested" part of the PR, and add what you ran on top (`make autoplay`, `make replay-diff`, scenarios, in-game checks).
+
 CI does not run these, but the maintainers expect them to pass before a review request:
 
 ```bash

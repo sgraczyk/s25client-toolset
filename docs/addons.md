@@ -33,7 +33,9 @@ Anything else in the file is treated as an error, so a typo cannot be silently i
 ```
 
 `presets/mines-4x.ini` in this repository is exactly that; `presets/mines-2x.ini` uses `5`. The game itself stores the
-same format as a preset in `<RTTR_USERDATA>/PRESETS/`.
+same format as a preset in `<RTTR_USERDATA>/PRESETS/`. `make check-presets` checks every `presets/mines-*.ini` against
+the addon ids in `const_addons.h` and the option order of `MineResourceBehavior` in the checkout; run it after the
+enum or the ids change.
 
 To find the id of another addon: `grep -n "<NAME>" libs/s25main/addons/const_addons.h`, then convert with
 `python3 -c "print(0x00800001)"`.
