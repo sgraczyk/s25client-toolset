@@ -32,10 +32,10 @@ gh pr create --repo Return-To-The-Roots/s25client --head sgraczyk:feature/<name>
 
 ```bash
 make preflight     # build, ctest, clang-format on changed files, branch sanity checks
-make autoplay      # only for simulation changes, needs build-rel/, see docs/verification.md
+make autoplay      # only for simulation changes, configures build-rel/ once, see docs/verification.md
 ```
 
-`make preflight` fails on: uncommitted changes in unrelated files, a branch that is behind `origin/master`, a build
+`make preflight` fails on: any uncommitted change in the checkout, a branch that is behind `origin/master`, a build
 error or compiler warning (the build tree must have `-DRTTR_ENABLE_WERROR=ON`), a failing test, a file that
 `clang-format` would change, or a missing `clang-format` (`ALLOW_NO_FORMAT=1` skips that check).
 
@@ -57,7 +57,7 @@ Changes to `doc/` also need to pass the project's markdown lint.
 - [ ] The diff solves one problem; nothing "while at it".
 - [ ] Every new constant is named and justified; no dead code.
 - [ ] A test exists and fails without the change; `ctest` is green.
-- [ ] `make preflight` passes (clang-format 10, build with `WERROR=ON`).
+- [ ] `make preflight` passes with clang-format 10 (it only warns on another version) and a `WERROR=ON` build.
 - [ ] clang-tidy and `reuse lint` are clean.
 - [ ] Behaviour or visuals changed: checked in the game (screenshot, replay or `ai-battle` output).
 - [ ] Simulation changed: `make autoplay` passes.

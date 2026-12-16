@@ -8,7 +8,7 @@ and allow comparing addon settings against each other.
 make scenario-mines                                   # default, 2x, 4x; 250k GF each
 ./scenarios/mine-deposit/run.sh --presets default,1.5x,2x,3x,4x --gf 400000
 ./scenarios/mine-deposit/run.sh --map "MAPS/OTHER/Eis.swd" --gf 150000
-./scenarios/mine-deposit/run.sh --expect-increasing --csv /tmp/mines.csv   # exit 1 unless default < 2x < 4x
+./scenarios/mine-deposit/run.sh --expect-increasing --csv /tmp/mines.csv   # exit 1 if coal drops along the presets
 ```
 
 Requirements: a built checkout with `bin/ai-battle` and the RTTR data dir (default
