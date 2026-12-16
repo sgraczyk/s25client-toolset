@@ -67,10 +67,15 @@ Changes to `doc/` also need to pass the project's markdown lint.
 
 ## Pull requests
 
+- Before writing the description, find the upstream issue (`gh issue list --repo Return-To-The-Roots/s25client
+  --search "<keywords>"`), link it, and note whether maintainers agreed (label `Contributions welcome`, a comment).
+  Put any design point no maintainer settled in the description as an open question for the reviewer.
 - Fill the project template (`.github/pull_request_template.md`) completely, including the section about AI-assisted
   work: what was generated, what was reviewed by hand, what could not be tested.
 - Describe what the change does, why, how it was tested, and what was **not** tested.
 - Attach evidence for gameplay changes: `ai-battle` output, screenshots, a replay.
+  `gh --attach` needs write access to the upstream repository, so it fails here: drag images into the description in
+  the GitHub web editor.
 - Do not leave template comments (`<!--- ... -->`) or empty sections in the description.
 - Watch CI with `gh pr checks <number> --watch`; do not push just to see what CI says.
 - Answer every review comment: apply the suggestion or explain why not. When a reviewer proposes a simplification,
